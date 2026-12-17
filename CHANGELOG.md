@@ -2,6 +2,14 @@
 
 Each release is one commit exported from the private development repository.
 
+## v0.1.1 (2026-12-17)
+
+Documentation only; code and data unchanged.
+
+- README: short note on why this project exists.
+- README and MODEL_CARD: origin of the acceptance bars (scores of the previous production model
+  v3.1b, written down before v4.3 was trained).
+
 ## v0.1 (2026-12-17)
 
 First public release.

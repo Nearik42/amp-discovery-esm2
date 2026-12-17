@@ -43,6 +43,9 @@ A new version must meet all of the following, measured on the frozen benchmarks:
 4. At least three training seeds, all passing
 5. False positives reviewed per decoy category
 
+Bars 1 and 3 are the scores of v3.1b, the production model when this protocol was written before
+v4.3 was trained, so a new model had to at least match it; bar 2 sits below v3.1b's 0.664.
+
 The threshold is chosen on the validation split only. The decoy stress test
 (`scripts/guardrail_decoy_test.py`) runs after every training.
 

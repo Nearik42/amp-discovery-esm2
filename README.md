@@ -1,5 +1,7 @@
 # Antimicrobial peptide discovery with ESM-2
 
+**Why this project.** I use research on open data to practise end-to-end automation in fields I had no background in. Here it was microbiology: from the literature and public metagenomes to protein-language-model embeddings, a trained and frozen classifier, filters and structure prediction, with every claim checked against what the data can support.
+
 Antimicrobial peptides (AMPs) are short proteins that many organisms use to kill bacteria, and
 they are studied as a source of new antibiotics against resistant strains. This project searches
 public metagenomes from extreme environments for small open reading frames that a protein
@@ -47,6 +49,10 @@ for training, and is accepted only if it meets all three bars set in advance:
 | ESCAPE external set, 12,920 sequences | ROC-AUC | at least 0.955 | 0.968 |
 | Internal holdout, 2,295 sequences | MCC | at least 0.60 | 0.664 |
 | Shuffled and composition decoys, 965 sequences | False positive rate at 0.5 | at most 33.1 % | 27.5 % |
+
+The ESCAPE and decoy bars are the scores of v3.1b, the production model when the protocol was
+written before v4.3 was trained, so a new model had to at least match it; the holdout bar of
+0.60 sits below v3.1b's 0.664.
 
 Three training seeds all pass. Two earlier versions scored higher on the external set but
 failed the decoy test badly (false positive rates of 82 % and 60 %), because they had been
