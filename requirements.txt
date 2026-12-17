@@ -1,0 +1,13 @@
+torch>=2.1
+transformers>=4.35
+biopython>=1.81
+pyrodigal>=3.0
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+xgboost>=2.0
+pyyaml>=6.0
+tqdm>=4.66
+pytest>=7.4
+# Structure prediction (scripts/esmfold_batch.py) also needs fair-esm with the esmfold extras.
+# MMseqs2 is a separate binary; set MMSEQS_BIN if it is not on the PATH.

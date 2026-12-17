@@ -1,0 +1,175 @@
+# ESM-2 AMP Discovery Pipeline Configuration
+# Version: 1.0 | Status: MVP (Phase 1)
+
+# Project Metadata
+project:
+  name: "ESM-2 AMP Discovery"
+  version: "0.1.0"
+  phase: "mvp"  # mvp | phase_1.5 | phase_2
+
+# Paths
+paths:
+  data_root: "./data"
+  amp_dbs: "./data/amp_dbs"
+  negatives: "./data/negatives"
+  ampsphere: "./data/ampsphere"
+  metagenomes: "./data/metagenomes"
+  splits: "./data/splits"
+  embeddings: "./embeddings"
+  models: "./models"
+  results: "./results"
+
+# ESM-2 Configuration (ADR-002: FROZEN, Mean Pooling)
+esm2:
+  model_id: "facebook/esm2_t33_650M_UR50D"
+  embedding_dim: 1280
+  pooling_strategy: "mean"  # mean pooling over last hidden state
+  frozen: true  # NEVER fine-tune in MVP
+  batch_size: 8
+  max_length: 1024
+  device: "cpu"  # cpu | cuda
+
+# Training Databases (ADR-004)
+databases:
+  apd3:
+    enabled: true
+    path: "./data/amp_dbs/apd3.fasta"
+    url: "http://aps.unmc.edu/download/APD_sequence_release_09142020.fasta"
+  dramp_general:
+    enabled: true
+    path: "./data/amp_dbs/dramp_general.fasta"
+    url: "http://dramp.cpu-bioinfor.org/downloads/DRAMP_general_amps.fasta"
+  dramp_natural:
+    enabled: true
+    path: "./data/amp_dbs/dramp_natural.fasta"
+    url: "http://dramp.cpu-bioinfor.org/downloads/DRAMP_natural_amps.fasta"
+  dramp_atlas:
+    enabled: false
+    path: "./data/amp_dbs/dramp_atlas.fasta"
+    url: "https://github.com/dranew/DRAMPAtlas/raw/main/data/DRAMPAtlas_v1.0.fasta"
+  cybase:
+    enabled: false
+    path: "./data/amp_dbs/cybase.fasta"
+    note: "Manual download required - supplement only"
+  escape:
+    enabled: false  # CRITICAL: NEVER in training, eval only
+    path: "./data/amp_dbs/escape_benchmark.fasta"
+
+# Negative Sampling (ADR-005)
+negatives:
+  ratio: 1.0  # 1:1 AMP:non-AMP (+ 1:3 sensitivity analysis)
+  strategies:
+    - "length_matched"       # Random non-AMPs, same length distribution
+    - "composition_matched"  # Similar AA composition
+    - "hard_negatives"       # Experimentally inactive peptides (if available)
+  uniprot_source: "swissprot"
+  length_range: [10, 50]  # smORF range
+
+# Cluster-Aware Split (ADR-006)
+split:
+  method: "cluster_aware"  # CRITICAL: CD-HIT before negative sampling
+  cd_hit_threshold: 0.4  # 40% identity for eval split
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  external_benchmark: "escape"  # Never in train/val/test
+
+# MLP Classifier (ADR-001)
+classifier:
+  primary: "mlp"
+  mlp:
+    architecture: [1280, 512, 128, 1]
+    activation: "relu"
+    dropout: [0.3, 0.2]
+    optimizer: "adam"
+    learning_rate: 0.001
+    batch_size: 32
+    epochs: 50
+    early_stopping_patience: 10
+  xgboost:
+    max_depth: 6
+    n_estimators: 100
+    learning_rate: 0.1
+    subsample: 0.8
+
+# Evaluation Metrics (extended metrics from review)
+metrics:
+  primary: "auc"
+  targets:
+    auc: 0.85
+    pr_auc: 0.80
+    mcc: 0.60
+    hard_negative_recall: 0.60
+  domain_shift_tolerance: 0.1  # Max AUC drop on extreme envs
+
+# smORF Prediction (ADR-003)
+smorf:
+  tool: "pyrodigal"
+  mode: "meta"  # meta=True for metagenomic contigs
+  min_gene: 90  # Pyrodigal default (nucleotides)
+  filter_aa_range: [10, 50]  # Post-filter to smORF range
+  pass_2_enabled: false  # smORF-specific validator (Phase 1.5)
+
+# Anti-Duplication (ADR-009)
+deduplication:
+  ampsphere_version: "2022-03"
+  ampsphere_url: "https://zenodo.org/record/4574468/files/AMPSphere_v.2022-03.faa.xz"
+  cd_hit_thresholds:
+    known: 0.90  # >90% identity = Known
+    near_novel: 0.75  # 75-90% = Near-Novel
+    novel: 0.75  # <75% = Novel
+  tier_labels: ["Known", "Near-Novel", "Novel"]
+
+# Physicochemical Validation (ADR-010)
+physicochemical:
+  scoring_mode: "soft"  # Soft scoring, no hard exclusion
+  properties:
+    - "net_charge"
+    - "hydrophobic_fraction"
+    - "amphipathicity"
+    - "length"
+    - "cysteine_content"
+  thresholds:  # For scoring, not exclusion
+    net_charge_min: 2.0
+    hydrophobic_fraction_min: 0.3
+    amphipathicity_min: 0.4
+    length_range: [10, 50]
+    cysteine_max_fraction: 0.2
+
+# Metagenome Mining (ADR-012)
+metagenomes:
+  datasources: ["mgnify"]  # mgnify | ena | sra
+  mgnify:
+    api_url: "https://www.ebi.ac.uk/metagenomics/api/v1"
+    selection_criteria:
+      - "extreme_habitat"
+      - "assembly_available"
+      - "sample_size_min_100"
+      - "low_exploration"
+  habitats_priority:
+    - "hot_springs"
+    - "permafrost"
+    - "deep_sea_vents"
+  max_datasets_mvp: 3
+
+# Candidate Scoring
+candidates:
+  score_threshold: 0.7  # MLP probability cutoff
+  top_n_report: 100
+  novelty_yield_target: 5  # Novel candidates per 1000 smORFs
+
+# Storage (ADR-007)
+storage:
+  format: "hdf5"
+  compression: "gzip"
+  chunks: true
+
+# Logging
+logging:
+  level: "INFO"  # DEBUG | INFO | WARNING | ERROR
+  file: "./results/pipeline.log"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Reports
+reports:
+  formats: ["csv", "html"]

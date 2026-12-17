@@ -1,0 +1,18 @@
+# Inputs and outputs (downloaded or generated locally, not versioned)
+data/*
+!data/candidate_review_table.csv
+embeddings*/
+models/
+production/
+results/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
